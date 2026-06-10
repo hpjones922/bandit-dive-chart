@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <meta name="theme-color" content="#071c28" />
-<title>Bandit Dive Chart</title>
+<title>Dive Chart</title>
 <style>
   * { box-sizing: border-box; margin: 0; }
   body { background: #071c28; color: #e8eef1; font-family: -apple-system, system-ui, sans-serif; padding: 18px 14px 40px; }
@@ -36,10 +36,13 @@
 <body>
 <div class="wrap">
   <div class="eyebrow">Trolling depth estimator · works offline</div>
-  <h1>Bandit Dive Chart</h1>
+  <h1>Crankbait Dive Chart</h1>
   <p class="sub">Pick your setup, set line out on the counter, see where the bait is running.</p>
 
   <div class="panel">
+    <label for="brand">Brand</label>
+    <select id="brand"></select>
+
     <label for="lure">Lure</label>
     <select id="lure"></select>
     <div class="blurb" id="lureBlurb"></div>
@@ -73,15 +76,8 @@
 </div>
 
 <script>
-const LURES = [
-  { id:"b100", name:"Bandit 100 Series", dmax:5.5, tau:45, blurb:"Shallow runner, 2\u20135 ft class" },
-  { id:"b200", name:"Bandit 200 Series", dmax:9, tau:60, blurb:"Mid-depth, 4\u20138 ft class" },
-  { id:"b300", name:"Bandit 300 Series", dmax:13, tau:70, blurb:"8\u201312 ft class" },
-  { id:"bshad", name:"Bandit B-Shad", dmax:6.5, tau:50, blurb:"Shad profile, shallow-mid" },
-  { id:"swb", name:"Shallow Walleye Bandit", dmax:12, tau:65, blurb:"Long-cast walleye, shallow" },
-  { id:"dwb", name:"Deep Walleye Bandit", dmax:29, tau:78, blurb:"Deep diver, 20+ ft on long leads" },
-  { id:"gen", name:"Bandit Generator", dmax:32, tau:85, blurb:"Deepest of the lineup" }
-];
+const LURE_DB = [{"brand": "Bandit", "name": "100 Series", "dmax": 5.5, "tau": 45}, {"brand": "Bandit", "name": "200 Series", "dmax": 9, "tau": 60}, {"brand": "Bandit", "name": "300 Series", "dmax": 13, "tau": 70}, {"brand": "Bandit", "name": "B-Shad", "dmax": 6.5, "tau": 50}, {"brand": "Bandit", "name": "Shallow Walleye Bandit", "dmax": 12, "tau": 65}, {"brand": "Bandit", "name": "Deep Walleye Bandit", "dmax": 29, "tau": 78}, {"brand": "Bandit", "name": "Generator", "dmax": 32, "tau": 85}, {"brand": "Rapala", "name": "Original Floater F-9", "dmax": 4, "tau": 40}, {"brand": "Rapala", "name": "Original Floater F-11", "dmax": 5, "tau": 45}, {"brand": "Rapala", "name": "Husky Jerk HJ-10", "dmax": 6, "tau": 50}, {"brand": "Rapala", "name": "Husky Jerk HJ-12", "dmax": 8, "tau": 55}, {"brand": "Rapala", "name": "Husky Jerk HJ-14", "dmax": 9, "tau": 58}, {"brand": "Rapala", "name": "Down Deep Husky Jerk DHJ-10", "dmax": 14, "tau": 70}, {"brand": "Rapala", "name": "Down Deep Husky Jerk DHJ-12", "dmax": 17, "tau": 75}, {"brand": "Rapala", "name": "Shad Rap SR-05", "dmax": 7, "tau": 52}, {"brand": "Rapala", "name": "Shad Rap SR-07", "dmax": 11, "tau": 62}, {"brand": "Rapala", "name": "Shad Rap SR-09", "dmax": 13, "tau": 68}, {"brand": "Rapala", "name": "Jointed Deep Shad Rap JDSR-05", "dmax": 12, "tau": 65}, {"brand": "Rapala", "name": "Jointed Deep Shad Rap JDSR-07", "dmax": 14, "tau": 70}, {"brand": "Rapala", "name": "Tail Dancer TD-07", "dmax": 12, "tau": 65}, {"brand": "Rapala", "name": "Tail Dancer TD-09", "dmax": 16, "tau": 72}, {"brand": "Rapala", "name": "Deep Tail Dancer TDD-09", "dmax": 20, "tau": 80}, {"brand": "Rapala", "name": "Deep Tail Dancer TDD-11", "dmax": 30, "tau": 90}, {"brand": "Rapala", "name": "DT-6", "dmax": 9, "tau": 58}, {"brand": "Rapala", "name": "DT-10", "dmax": 14, "tau": 70}, {"brand": "Rapala", "name": "DT-16", "dmax": 19, "tau": 80}, {"brand": "Rapala", "name": "DT-20", "dmax": 23, "tau": 85}, {"brand": "Rapala", "name": "X-Rap XR-10", "dmax": 6, "tau": 50}, {"brand": "Rapala", "name": "Scatter Rap Shad", "dmax": 10, "tau": 60}, {"brand": "Berkley", "name": "Flicker Shad 5", "dmax": 11, "tau": 62}, {"brand": "Berkley", "name": "Flicker Shad 6", "dmax": 13, "tau": 68}, {"brand": "Berkley", "name": "Flicker Shad 7", "dmax": 16, "tau": 74}, {"brand": "Berkley", "name": "Flicker Shad 9", "dmax": 19, "tau": 80}, {"brand": "Berkley", "name": "Flicker Minnow 7", "dmax": 23, "tau": 85}, {"brand": "Berkley", "name": "Flicker Minnow 9", "dmax": 27, "tau": 90}, {"brand": "Berkley", "name": "Flicker Minnow 11", "dmax": 31, "tau": 95}, {"brand": "Berkley", "name": "Hit Stick 11", "dmax": 7, "tau": 52}, {"brand": "Berkley", "name": "Dredger 14.5", "dmax": 15, "tau": 72}, {"brand": "Berkley", "name": "Dredger 20.5", "dmax": 21, "tau": 82}, {"brand": "Berkley", "name": "Dredger 25.5", "dmax": 26, "tau": 88}, {"brand": "Reef Runner", "name": "Ripstick 700", "dmax": 7, "tau": 52}, {"brand": "Reef Runner", "name": "Ripshad 600", "dmax": 9, "tau": 58}, {"brand": "Reef Runner", "name": "Ripshad 700", "dmax": 14, "tau": 70}, {"brand": "Reef Runner", "name": "Little Ripper", "dmax": 12, "tau": 65}, {"brand": "Reef Runner", "name": "Deep Little Ripper", "dmax": 18, "tau": 78}, {"brand": "Reef Runner", "name": "800 Series Deep Diver", "dmax": 28, "tau": 88}, {"brand": "Storm", "name": "Hot 'N Tot 05", "dmax": 10, "tau": 60}, {"brand": "Storm", "name": "Hot 'N Tot 07", "dmax": 17, "tau": 75}, {"brand": "Storm", "name": "ThunderStick", "dmax": 10, "tau": 60}, {"brand": "Storm", "name": "ThunderStick Jr", "dmax": 9, "tau": 58}, {"brand": "Storm", "name": "Deep ThunderStick Jr", "dmax": 17, "tau": 75}, {"brand": "Storm", "name": "Deep ThunderStick", "dmax": 20, "tau": 80}, {"brand": "Storm", "name": "ThunderStick MadFlash Deep", "dmax": 20, "tau": 80}, {"brand": "Storm", "name": "Wiggle Wart 05", "dmax": 14, "tau": 70}, {"brand": "Storm", "name": "Mag Wart", "dmax": 18, "tau": 78}, {"brand": "Storm", "name": "Hot Lips Express 1/2 oz", "dmax": 18, "tau": 78}, {"brand": "Bomber", "name": "Long A B15A", "dmax": 6, "tau": 50}, {"brand": "Bomber", "name": "Long A B25A Magnum", "dmax": 12, "tau": 65}, {"brand": "Bomber", "name": "Deep Long A B24A", "dmax": 16, "tau": 74}, {"brand": "Bomber", "name": "Deep Long A B26A", "dmax": 24, "tau": 86}, {"brand": "Bomber", "name": "Model A B06A", "dmax": 8, "tau": 55}, {"brand": "Bomber", "name": "Model A B07A", "dmax": 10, "tau": 60}, {"brand": "Bomber", "name": "Model A B08A", "dmax": 13, "tau": 68}, {"brand": "Bomber", "name": "Fat Free Shad BD7F", "dmax": 17, "tau": 75}, {"brand": "Bomber", "name": "Fat Free Shad BD8F", "dmax": 21, "tau": 82}, {"brand": "Smithwick", "name": "Rattlin' Rogue", "dmax": 4, "tau": 40}, {"brand": "Smithwick", "name": "Suspending Super Rogue", "dmax": 6, "tau": 50}, {"brand": "Smithwick", "name": "Deep Suspending Rattlin' Rogue", "dmax": 10, "tau": 60}, {"brand": "Smithwick", "name": "Perfect 10 Rogue", "dmax": 11, "tau": 62}, {"brand": "Smithwick", "name": "Top 20 (P20) Rogue", "dmax": 20, "tau": 80}, {"brand": "Cotton Cordell", "name": "Wally Diver 2.5\u2033", "dmax": 10, "tau": 60}, {"brand": "Cotton Cordell", "name": "Wally Diver 3.125\u2033", "dmax": 14, "tau": 70}, {"brand": "Cotton Cordell", "name": "Deep Wally Diver", "dmax": 18, "tau": 78}, {"brand": "Cotton Cordell", "name": "Big O 3\u2033", "dmax": 6, "tau": 50}, {"brand": "Rebel", "name": "Spoonbill Minnow", "dmax": 9, "tau": 58}, {"brand": "Rebel", "name": "Deep Jointed Minnow", "dmax": 8, "tau": 55}, {"brand": "Rebel", "name": "Crawfish Deep Wee-R", "dmax": 8, "tau": 55}, {"brand": "Mann's", "name": "Stretch 5+", "dmax": 5, "tau": 45}, {"brand": "Mann's", "name": "Stretch 10+", "dmax": 10, "tau": 60}, {"brand": "Mann's", "name": "Stretch 15+", "dmax": 15, "tau": 72}, {"brand": "Mann's", "name": "Stretch 20+", "dmax": 20, "tau": 80}, {"brand": "Mann's", "name": "Stretch 25+", "dmax": 25, "tau": 87}, {"brand": "Mann's", "name": "Stretch 30+", "dmax": 30, "tau": 92}, {"brand": "Mann's", "name": "Baby 1-Minus", "dmax": 1.5, "tau": 25}, {"brand": "Norman", "name": "Deep Little N", "dmax": 9, "tau": 58}, {"brand": "Norman", "name": "DD14", "dmax": 12, "tau": 65}, {"brand": "Norman", "name": "DD22", "dmax": 19, "tau": 80}, {"brand": "Strike King", "name": "Series 3XD", "dmax": 12, "tau": 65}, {"brand": "Strike King", "name": "Series 5XD", "dmax": 15, "tau": 72}, {"brand": "Strike King", "name": "Series 6XD", "dmax": 19, "tau": 80}, {"brand": "Strike King", "name": "10XD", "dmax": 25, "tau": 87}, {"brand": "Strike King", "name": "Lucky Shad", "dmax": 12, "tau": 65}, {"brand": "Strike King", "name": "Banana Shad", "dmax": 14, "tau": 70}, {"brand": "Salmo", "name": "Hornet 4", "dmax": 9, "tau": 58}, {"brand": "Salmo", "name": "Hornet 5", "dmax": 12, "tau": 65}, {"brand": "Salmo", "name": "Hornet 6", "dmax": 15, "tau": 72}, {"brand": "Salmo", "name": "Super Deep Runner Hornet 5", "dmax": 18, "tau": 78}, {"brand": "Salmo", "name": "Freediver 7", "dmax": 28, "tau": 88}, {"brand": "Salmo", "name": "Freediver 9", "dmax": 33, "tau": 95}, {"brand": "Salmo", "name": "Bullhead 6 Deep", "dmax": 16, "tau": 74}, {"brand": "Yo-Zuri", "name": "Crystal Minnow Deep Diver 90", "dmax": 10, "tau": 60}, {"brand": "Yo-Zuri", "name": "Crystal Minnow Deep Diver 110", "dmax": 13, "tau": 68}, {"brand": "Yo-Zuri", "name": "3DB Deep Crank", "dmax": 16, "tau": 74}, {"brand": "Yo-Zuri", "name": "Hardcore Drum Deep", "dmax": 20, "tau": 80}, {"brand": "Worden's", "name": "Mag Lip 3.0", "dmax": 9, "tau": 58}, {"brand": "Worden's", "name": "Mag Lip 3.5", "dmax": 12, "tau": 65}, {"brand": "Worden's", "name": "Mag Lip 4.5", "dmax": 16, "tau": 74}, {"brand": "Worden's", "name": "Mag Lip 5.0", "dmax": 20, "tau": 80}, {"brand": "Luhr-Jensen", "name": "Hot Shot 50", "dmax": 8, "tau": 55}, {"brand": "Luhr-Jensen", "name": "Hot Shot 40", "dmax": 10, "tau": 60}, {"brand": "Luhr-Jensen", "name": "Hot Shot 35", "dmax": 12, "tau": 65}, {"brand": "Luhr-Jensen", "name": "Power Dive Minnow", "dmax": 18, "tau": 78}, {"brand": "Walleye Nation", "name": "Shaky Shad", "dmax": 16, "tau": 74}, {"brand": "Walleye Nation", "name": "Boogie Shad", "dmax": 18, "tau": 78}, {"brand": "Walleye Nation", "name": "Reaper", "dmax": 27, "tau": 88}, {"brand": "Bagley", "name": "Balsa B2", "dmax": 6, "tau": 50}, {"brand": "Bagley", "name": "Diving B2", "dmax": 9, "tau": 58}, {"brand": "Bagley", "name": "Diving B3", "dmax": 12, "tau": 65}, {"brand": "Bagley", "name": "Deep Diving Shad", "dmax": 15, "tau": 72}];
+
 const LINES = [
   { id:"braid10", name:"10 lb braid (.008\u2033)", factor:1.12 },
   { id:"braid20", name:"20 lb braid (.010\u2033)", factor:1.06 },
@@ -95,22 +91,38 @@ const LINES = [
 const WEIGHTS = [0, 0.5, 1, 1.5, 2, 3, 4];
 
 const $ = id => document.getElementById(id);
-LURES.forEach(l => $("lure").add(new Option(l.name, l.id)));
+LURE_DB.forEach((l, i) => { l.id = String(i); });
+const BRANDS = [...new Set(LURE_DB.map(l => l.brand))].sort();
+$("brand").add(new Option("All brands", "all"));
+BRANDS.forEach(b => $("brand").add(new Option(b, b)));
+
+function fillLures(keepId) {
+  const b = $("brand").value;
+  const list = LURE_DB.filter(l => b === "all" || l.brand === b);
+  $("lure").innerHTML = "";
+  list.forEach(l => $("lure").add(new Option(b === "all" ? l.brand + " \u2014 " + l.name : l.name, l.id)));
+  if (keepId != null && list.some(l => l.id === keepId)) $("lure").value = keepId;
+}
+
 LINES.forEach(l => $("line").add(new Option(l.name, l.id)));
 WEIGHTS.forEach(w => $("weight").add(new Option(w === 0 ? "None \u2014 flatline" : w + " oz", w)));
-$("lure").value = "dwb"; $("line").value = "mono10";
+$("brand").value = "Bandit";
+fillLures();
+$("lure").value = LURE_DB.find(l => l.brand === "Bandit" && l.name === "Deep Walleye Bandit").id;
+$("line").value = "mono10";
+$("brand").addEventListener("input", () => { fillLures($("lure").value); calc(); });
 
 function lureDive(lure, L) { return lure.dmax * (1 - Math.exp(-L / lure.tau)); }
 
 function calc() {
-  const lure = LURES.find(l => l.id === $("lure").value);
+  const lure = LURE_DB.find(l => l.id === $("lure").value);
   const line = LINES.find(l => l.id === $("line").value);
   const speed = parseFloat($("speed").value);
   const lineOut = parseInt($("lineout").value);
   const weightOz = parseFloat($("weight").value);
   const dropper = parseInt($("dropper").value);
 
-  $("lureBlurb").textContent = lure.blurb;
+  $("lureBlurb").textContent = lure.brand + " \u00b7 est. max ~" + Math.round(lure.dmax) + " ft on a long lead";
   $("speedVal").textContent = speed.toFixed(1) + " mph";
   $("lineoutVal").textContent = lineOut + " ft";
   $("dropperVal").textContent = dropper + " ft";
