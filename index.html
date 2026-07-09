@@ -31,14 +31,25 @@
   .note { margin-top: 14px; font-size: 12px; color: #87a8b6; line-height: 1.5; border-left: 3px solid #e9b44c; padding-left: 10px; }
   svg { width: 100%; height: auto; display: block; border-radius: 6px; }
   #dropperRow { display: none; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .tab { background: #0d2a3a; border: 1px solid #1c4258; color: #9fc9da; font-family: ui-monospace, monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; padding: 12px 0; border-radius: 8px; cursor: pointer; }
+  .tab.on { background: #e9b44c; border-color: #e9b44c; color: #071c28; font-weight: 700; }
+  .tab:focus-visible { outline: 2px solid #7fc4dd; outline-offset: 2px; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="eyebrow">Trolling depth estimator · works offline</div>
-  <h1>Crankbait Dive Chart</h1>
-  <p class="sub">Pick your setup, set line out on the counter, see where the bait is running.</p>
+  <h1 id="pageTitle">Crankbait Dive Chart</h1>
+  <p class="sub" id="subText">Pick your setup, set line out on the counter, see where the bait is running.</p>
 
+  <div class="tabs" role="tablist" aria-label="Calculator mode">
+    <button class="tab on" id="tabCrank" role="tab" aria-selected="true">Crankbaits</button>
+    <button class="tab" id="tabJig" role="tab" aria-selected="false">Crappie Jigs</button>
+  </div>
+
+  <div id="modeCrank">
   <div class="panel">
     <label for="brand">Brand</label>
     <select id="brand"></select>
@@ -74,6 +85,44 @@
     <div class="meta" id="metaOut"></div>
     <svg id="diagram" viewBox="0 0 640 320" role="img" aria-label="Side view of trolling line and lure depth"></svg>
   </div>
+  </div><!-- /modeCrank -->
+
+  <div id="modeJig" hidden>
+  <div class="panel">
+    <label for="jigWt">Jig head</label>
+    <select id="jigWt"></select>
+    <div class="blurb" id="jigBlurb"></div>
+
+    <label for="jigLine">Line</label>
+    <select id="jigLine"></select>
+
+    <label for="jigSpeed">Boat speed <span class="rv" id="jigSpeedVal"></span></label>
+    <input id="jigSpeed" type="range" min="0.1" max="2.0" step="0.1" value="1.0" />
+
+    <label for="jigRodtip">Rod tip height above water <span class="rv" id="jigRodtipVal"></span></label>
+    <input id="jigRodtip" type="range" min="0" max="10" step="0.5" value="2" />
+
+    <label for="jigLineout">Line out <span class="rv" id="jigLineoutVal"></span></label>
+    <input id="jigLineout" type="range" min="10" max="150" step="5" value="75" />
+
+    <label for="jigSnap">Added weight (snap / egg sinker)</label>
+    <select id="jigSnap"></select>
+
+    <label for="jigRig">Rig</label>
+    <select id="jigRig">
+      <option value="1">Single jig</option>
+      <option value="1.18">Tandem (double jig)</option>
+    </select>
+
+    <div class="blurb warn" id="jigVertWarn" style="display:none">Near vertical &mdash; spider-rig regime. Depth tracks line out, not the planing model.</div>
+  </div>
+
+  <div class="panel">
+    <div class="readout"><span class="depth" id="jigDepthOut">0.0</span><span class="dlabel">ft estimated<br/>running depth</span></div>
+    <div class="meta" id="jigMetaOut"></div>
+    <svg id="jigDiagram" viewBox="0 0 640 320" role="img" aria-label="Side view of trolling line and jig depth"></svg>
+  </div>
+  </div><!-- /modeJig -->
 
   <p class="note">Physics-based estimates, not measured dive-curve data. Real depth shifts with current, line wear, lure tune, and trolling direction. Verify against your sonar.</p>
 </div>
@@ -200,6 +249,167 @@ function drawDiagram(lineOut, dropper, weightOz, lureDepth, weightDepth, rodTip)
 
 ["lure","line","speed","rodtip","lineout","weight","dropper"].forEach(id => $(id).addEventListener("input", calc));
 calc();
+
+/* ================= Crappie jig mode ================= */
+/* Model: depth(L) = Dmax * (1 - e^(-L/40))
+   Dmax = 8.26 * (W/0.125)^0.6 * (1/v)^0.8 * (0.009/dia)^0.5 * rig
+   Calibrated to long-line trolling on 6 lb mono at 75 ft out.
+   Geometric cap at 92% of effective line out (spider-rig regime). */
+const JIGS = [
+  { oz: 0.03125, name: "1/32 oz" },
+  { oz: 0.0625,  name: "1/16 oz" },
+  { oz: 0.09375, name: "3/32 oz" },
+  { oz: 0.125,   name: "1/8 oz" },
+  { oz: 0.1875,  name: "3/16 oz" },
+  { oz: 0.25,    name: "1/4 oz" },
+  { oz: 0.375,   name: "3/8 oz" }
+];
+const JIG_LINES = [
+  { id: "mono4",   name: "4 lb mono (.008\u2033)",   dia: 0.008 },
+  { id: "mono6",   name: "6 lb mono (.009\u2033)",   dia: 0.009 },
+  { id: "mono8",   name: "8 lb mono (.010\u2033)",   dia: 0.010 },
+  { id: "fluoro6", name: "6 lb fluoro (.008\u2033)", dia: 0.008 },
+  { id: "braid10", name: "10 lb braid (.006\u2033)", dia: 0.006 },
+  { id: "braid15", name: "15 lb braid (.007\u2033)", dia: 0.007 }
+];
+const JIG_SNAPS = [0, 0.25, 0.5, 1, 2];
+const JIG_LC = 40, JIG_CAL = 8.26;
+
+JIGS.forEach((j, i) => $("jigWt").add(new Option(j.name, i)));
+JIG_LINES.forEach(l => $("jigLine").add(new Option(l.name, l.id)));
+JIG_SNAPS.forEach(w => $("jigSnap").add(new Option(w === 0 ? "None" : w + " oz", w)));
+$("jigWt").value = "1";      // 1/16 oz
+$("jigLine").value = "mono6";
+
+function jigDepthAt(L, W, v, dia, rig) {
+  // planing regime: exponential saturation, drag-limited Dmax
+  const dmax = JIG_CAL * Math.pow(W / 0.125, 0.6) * Math.pow(1 / Math.max(v, 0.2), 0.8) * Math.pow(0.009 / dia, 0.5) * rig;
+  const planing = dmax * (1 - Math.exp(-L / JIG_LC));
+  // vertical regime (spider rig): line angle from jig sink rate vs boat speed,
+  // credited below ~0.6 mph, capped by the drag-limited Dmax
+  const sink = 1.5 * Math.pow(W / 0.125, 0.4) * Math.pow(0.009 / dia, 0.3);   // ft/s
+  const vfts = Math.max(v, 0.05) * 1.4667;
+  const g = Math.min(1, Math.max(0, (0.6 - v) / 0.5));
+  const vertical = Math.min(L * (sink / Math.hypot(sink, vfts)) * g, dmax);
+  return Math.min(Math.max(planing, vertical), L * 0.92);
+}
+
+function jigCalc() {
+  const jig = JIGS[parseInt($("jigWt").value)];
+  const line = JIG_LINES.find(l => l.id === $("jigLine").value);
+  const speed = parseFloat($("jigSpeed").value);
+  const rodTip = parseFloat($("jigRodtip").value);
+  const lineOut = parseInt($("jigLineout").value);
+  const snap = parseFloat($("jigSnap").value);
+  const rig = parseFloat($("jigRig").value);
+  const effOut = Math.max(5, lineOut - 2.5 * rodTip);
+  const W = jig.oz + snap;
+
+  $("jigSpeedVal").textContent = speed.toFixed(1) + " mph";
+  $("jigRodtipVal").textContent = rodTip.toFixed(1) + " ft";
+  $("jigLineoutVal").textContent = lineOut + " ft";
+
+  const d = jigDepthAt(effOut, W, speed, line.dia, rig);
+  const vertical = d >= effOut * 0.9;
+  $("jigVertWarn").style.display = vertical ? "block" : "none";
+  $("jigBlurb").textContent = jig.name + (snap > 0 ? " + " + snap + " oz" : "") + " \u00b7 " + (rig > 1 ? "tandem rig" : "single jig");
+
+  $("jigDepthOut").textContent = d.toFixed(1);
+  let meta = "";
+  if (rodTip > 0) meta += "~" + Math.round(lineOut - effOut) + " ft of line in the air \u00b7 effective line out " + Math.round(effOut) + " ft<br/>";
+  meta += "total weight " + (Math.round(W * 100) / 100) + " oz \u00b7 " + line.name;
+  $("jigMetaOut").innerHTML = meta;
+
+  drawJigDiagram(lineOut, effOut, d, rodTip, W, speed, line.dia, rig);
+  saveState();
+}
+
+function drawJigDiagram(lineOut, effOut, jigDepth, rodTip, W, speed, dia, rig) {
+  const Wd = 640, H = 320, padL = 14, padR = 52, padT = 34, padB = 14;
+  const maxDepth = Math.max(10, Math.ceil((jigDepth + 4) / 5) * 5);
+  const x = ft => padL + ((effOut - ft) / effOut) * (Wd - padL - padR);
+  const y = d => padT + (d / maxDepth) * (H - padT - padB);
+  const boatX = x(0), y0 = y(0);
+  const tipY = Math.max(6, y0 - (rodTip / maxDepth) * (H - padT - padB));
+
+  // trace the saturation curve so the line sags true to the model
+  let path = `M ${boatX} ${tipY}`;
+  for (let i = 1; i <= 40; i++) {
+    const Li = effOut * (i / 40);
+    path += ` L ${x(Li)} ${y(jigDepthAt(Li, W, speed, dia, rig))}`;
+  }
+  const jigX = x(effOut), jigY = y(jigDepth);
+
+  const step = maxDepth <= 20 ? 5 : 10;
+  let grid = "";
+  for (let d = step; d <= maxDepth; d += step) {
+    grid += `<line x1="${padL}" y1="${y(d)}" x2="${Wd - padR + 26}" y2="${y(d)}" stroke="#7fc4dd" stroke-width="0.5" opacity="0.18"/>` +
+            `<text x="${Wd - padR + 30}" y="${y(d) + 4}" fill="#9fc9da" font-size="11" font-family="ui-monospace, monospace">${d} ft</text>`;
+  }
+  $("jigDiagram").innerHTML =
+    `<defs><linearGradient id="jwater" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10384d"/><stop offset="100%" stop-color="#071c28"/></linearGradient></defs>` +
+    `<rect x="0" y="${y0}" width="${Wd}" height="${H - y0}" fill="url(#jwater)"/>` +
+    `<rect x="0" y="0" width="${Wd}" height="${y0}" fill="#0d2a3a"/>` +
+    `<line x1="0" y1="${y0}" x2="${Wd}" y2="${y0}" stroke="#7fc4dd" stroke-width="1.5" opacity="0.9"/>` + grid +
+    `<path d="M ${boatX - 26} ${y0 - 8} L ${boatX + 14} ${y0 - 8} L ${boatX + 6} ${y0 + 2} L ${boatX - 20} ${y0 + 2} Z" fill="#dce9ee"/>` +
+    `<text x="${boatX - 26}" y="${y0 - 14}" fill="#dce9ee" font-size="11" font-family="ui-monospace, monospace">BOAT \u2192</text>` +
+    `<circle cx="${boatX}" cy="${tipY}" r="3" fill="#e9b44c"/>` +
+    `<path d="${path}" fill="none" stroke="#e9b44c" stroke-width="2" opacity="0.95"/>` +
+    `<circle cx="${jigX}" cy="${jigY}" r="7" fill="#c9e356" stroke="#071c28" stroke-width="2"/>` +
+    `<text x="${jigX - 4}" y="${jigY + 22}" fill="#f2d28b" font-size="12" font-weight="700" font-family="ui-monospace, monospace">${jigDepth.toFixed(1)} ft</text>`;
+}
+
+["jigWt","jigLine","jigSpeed","jigRodtip","jigLineout","jigSnap","jigRig"].forEach(id => $(id).addEventListener("input", jigCalc));
+
+/* ================= Tabs + persistence ================= */
+const STATE_KEY = "diveChartState";
+
+function saveState() {
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify({
+      mode: $("modeJig").hidden ? "crank" : "jig",
+      jig: {
+        wt: $("jigWt").value, line: $("jigLine").value, speed: $("jigSpeed").value,
+        rodtip: $("jigRodtip").value, lineout: $("jigLineout").value,
+        snap: $("jigSnap").value, rig: $("jigRig").value
+      }
+    }));
+  } catch (e) {}
+}
+
+function setMode(mode) {
+  const jig = mode === "jig";
+  $("modeCrank").hidden = jig;
+  $("modeJig").hidden = !jig;
+  $("tabCrank").classList.toggle("on", !jig);
+  $("tabJig").classList.toggle("on", jig);
+  $("tabCrank").setAttribute("aria-selected", String(!jig));
+  $("tabJig").setAttribute("aria-selected", String(jig));
+  $("pageTitle").textContent = jig ? "Crappie Jig Chart" : "Crankbait Dive Chart";
+  $("subText").textContent = jig
+    ? "Long-line and spider-rig jig depths by weight, speed, and line out."
+    : "Pick your setup, set line out on the counter, see where the bait is running.";
+  saveState();
+}
+$("tabCrank").addEventListener("click", () => setMode("crank"));
+$("tabJig").addEventListener("click", () => setMode("jig"));
+
+(function restoreState() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(STATE_KEY)); } catch (e) {}
+  if (s && s.jig) {
+    const j = s.jig;
+    if (JIGS[parseInt(j.wt)]) $("jigWt").value = j.wt;
+    if (JIG_LINES.some(l => l.id === j.line)) $("jigLine").value = j.line;
+    if (j.speed) $("jigSpeed").value = j.speed;
+    if (j.rodtip != null) $("jigRodtip").value = j.rodtip;
+    if (j.lineout) $("jigLineout").value = j.lineout;
+    if (j.snap != null) $("jigSnap").value = j.snap;
+    if (j.rig) $("jigRig").value = j.rig;
+  }
+  jigCalc();
+  setMode(s && s.mode === "jig" ? "jig" : "crank");
+})();
 </script>
 <script>
 if ("serviceWorker" in navigator) {
