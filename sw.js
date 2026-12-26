@@ -1,8 +1,8 @@
-const CACHE = "bandit-dive-v4";
+const CACHE = "bandit-dive-v5";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((f) => new Request(f, { cache: "reload" })))));
   self.skipWaiting();
 });
 
